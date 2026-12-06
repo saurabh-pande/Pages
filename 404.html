@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en" class="preload">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>404 — Page not found</title>
+<meta name="description" content="The page you were looking for drifted off the map.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#08080a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2308080a'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23d4ff3a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#08080a;
+    --fg:#f3f1ea;
+    --muted:#8d8b84;
+    --line:rgba(243,241,234,.09);
+    --line-strong:rgba(243,241,234,.22);
+    --acid:#d4ff3a;
+    --cyan:#62e6ff;
+    --lilac:#b9a7ff;
+    --danger:#ff5d5d;
+    --radius:20px;
+    --pad:clamp(16px,4vw,48px);
+    --ease-out:cubic-bezier(.16,1,.3,1);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    min-height:100vh;min-height:100dvh;
+    display:flex;flex-direction:column;
+    background:var(--bg);color:var(--fg);
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--acid);color:#0a0a0a}
+  a{color:inherit}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  :focus-visible{outline:2px solid var(--acid);outline-offset:3px;border-radius:8px}
+
+  /* Pre-intro state: hidden until GSAP takes over (failsafe removes it) */
+  .preload .top,.preload .stage,.preload .marquee,.preload .foot{opacity:0}
+
+  /* ---------- Background ---------- */
+  .bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .grid{
+    position:absolute;inset:0;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:64px 64px;background-position:center top;
+    -webkit-mask-image:radial-gradient(ellipse 75% 60% at 50% 35%,#000 25%,transparent 75%);
+            mask-image:radial-gradient(ellipse 75% 60% at 50% 35%,#000 25%,transparent 75%);
+  }
+  .glow{position:absolute;border-radius:50%}
+  .g1{width:70vmax;height:70vmax;left:-30vmax;top:-35vmax;background:radial-gradient(circle,rgba(212,255,58,.14),transparent 60%)}
+  .g2{width:80vmax;height:80vmax;right:-35vmax;bottom:-45vmax;background:radial-gradient(circle,rgba(185,167,255,.16),transparent 60%)}
+  .grain{
+    position:absolute;inset:-50%;opacity:.07;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:grain 1.2s steps(6) infinite;
+  }
+  @keyframes grain{
+    0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}
+    60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}
+  }
+
+  /* ---------- Cursor ring (fine pointers only) ---------- */
+  .cursor{
+    position:fixed;left:0;top:0;z-index:100;pointer-events:none;
+    width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;
+    border:1px solid rgba(243,241,234,.55);mix-blend-mode:difference;opacity:0;
+  }
+  @media (hover:none),(pointer:coarse){.cursor{display:none}}
+
+  /* ---------- Header ---------- */
+  .top{
+    position:relative;z-index:2;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:20px var(--pad);
+  }
+  .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:14px;letter-spacing:-.01em}
+  .brand-mark{
+    width:28px;height:28px;border-radius:9px;display:grid;place-items:center;
+    background:#141416;border:1px solid var(--line);
+  }
+  .brand-mark i{width:9px;height:9px;border-radius:50%;background:var(--acid);box-shadow:0 0 14px var(--acid)}
+  .status{
+    display:inline-flex;align-items:center;gap:9px;
+    padding:7px 14px 7px 12px;border:1px solid var(--line);border-radius:999px;
+    font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+    background:rgba(255,255,255,.02);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  }
+  .pulse{position:relative;width:7px;height:7px;border-radius:50%;background:var(--danger)}
+  .pulse::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--danger);animation:ping 1.8s var(--ease-out) infinite}
+  @keyframes ping{0%{transform:scale(1);opacity:.8}100%{transform:scale(3.2);opacity:0}}
+  .meta{font-size:12px;color:var(--muted);display:flex;gap:10px;justify-content:flex-end;min-width:220px}
+  .meta b{color:var(--fg);font-weight:500}
+
+  /* ---------- Stage ---------- */
+  .stage{position:relative;z-index:1;flex:1;width:min(1180px,100%);margin:0 auto;padding:0 var(--pad)}
+  .hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:clamp(4px,2vh,24px)}
+  .eyebrow{display:flex;align-items:center;gap:12px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .eyebrow .sep{width:22px;height:1px;background:var(--line-strong)}
+  .eyebrow .hl{color:var(--acid)}
+
+  .canvas-wrap{position:relative;width:100%;height:clamp(150px,29vw,340px);margin:clamp(6px,1.5vh,16px) 0 clamp(8px,2vh,20px)}
+  #field{display:block;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
+  .fallback-404{
+    position:absolute;inset:0;display:grid;place-items:center;
+    font:800 clamp(110px,24vw,300px)/1 Unbounded,sans-serif;letter-spacing:-.04em;
+    background:linear-gradient(90deg,var(--acid),var(--cyan),var(--lilac));-webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .has-field .fallback-404{display:none}
+  .hint{
+    position:absolute;right:0;bottom:-4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .hint::before{content:"";width:6px;height:6px;border:1px solid var(--muted);border-radius:50%}
+
+  .headline{
+    font-family:Unbounded,sans-serif;font-weight:500;
+    font-size:clamp(26px,4.3vw,58px);line-height:1.08;letter-spacing:-.035em;
+    max-width:17ch;text-wrap:balance;
+  }
+  .headline em{
+    font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;
+    font-size:1.14em;letter-spacing:-.01em;color:var(--acid);
+  }
+  .sub{margin-top:16px;max-width:52ch;color:var(--muted);font-size:clamp(15px,1.35vw,17px);line-height:1.6;text-wrap:pretty}
+
+  /* Path bar */
+  .pathbar{
+    margin-top:28px;width:min(580px,100%);
+    display:flex;align-items:center;gap:2px;
+    padding:6px 6px 6px 18px;border-radius:999px;
+    background:rgba(255,255,255,.035);border:1px solid var(--line);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    clip-path:inset(0% 0% 0% 0% round 999px);
+    transition:border-color .3s,box-shadow .3s,background .3s;
+  }
+  .pathbar:focus-within{border-color:rgba(212,255,58,.55);box-shadow:0 0 0 5px rgba(212,255,58,.08);background:rgba(255,255,255,.05)}
+  .pathbar-host{flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}
+  .pathbar input{
+    flex:1;min-width:0;padding:11px 6px 11px 0;border:0;outline:0;background:none;
+    color:var(--fg);font:500 14px "JetBrains Mono",monospace;caret-color:var(--acid);
+  }
+  .pathbar input:focus-visible{outline:none}
+  .pathbar-go{
+    flex:none;width:42px;height:42px;border:0;border-radius:50%;cursor:pointer;
+    background:var(--acid);color:#0a0a0a;display:grid;place-items:center;
+  }
+  .pathbar-go svg{width:18px;height:18px}
+  .pathbar-label{margin-top:10px;font-size:12px;color:var(--muted)}
+  .pathbar-label kbd{font-size:11px}
+
+  /* Buttons */
+  .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:22px}
+  .magnetic{display:inline-block}
+  .btn{
+    position:relative;isolation:isolate;overflow:hidden;
+    display:inline-flex;align-items:center;gap:12px;height:54px;padding:0 10px 0 24px;
+    border-radius:999px;border:1px solid transparent;cursor:pointer;
+    font:600 15px Inter,system-ui,sans-serif;letter-spacing:-.01em;text-decoration:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn-primary{background:var(--fg);color:#0a0a0a}
+  .btn-primary::before{
+    content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--acid);
+    transform:translateY(102%);transition:transform .55s var(--ease-out);
+  }
+  .btn-primary:hover::before,.btn-primary:focus-visible::before{transform:translateY(0)}
+  .btn-icon{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#0a0a0a;color:var(--acid)}
+  .btn-icon svg{width:15px;height:15px;transition:transform .5s var(--ease-out)}
+  .btn-primary:hover .btn-icon svg{transform:rotate(45deg)}
+  .btn-ghost{background:rgba(255,255,255,.02);color:var(--fg);border-color:var(--line-strong);padding:0 24px}
+  .btn-ghost:hover{background:rgba(255,255,255,.06);border-color:rgba(243,241,234,.4)}
+
+  /* Routes */
+  .routes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:clamp(40px,7vh,72px) 0 clamp(32px,5vh,56px)}
+  .route{
+    position:relative;isolation:isolate;overflow:hidden;width:100%;
+    display:grid;grid-template-columns:auto 1fr auto;column-gap:16px;row-gap:5px;align-items:start;
+    padding:22px;border:1px solid var(--line);border-radius:var(--radius);
+    background:rgba(255,255,255,.02);color:inherit;text-decoration:none;text-align:left;
+    font:inherit;cursor:pointer;transition:border-color .3s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .route::before{
+    content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .35s;
+    background:radial-gradient(280px circle at var(--mx,50%) var(--my,50%),rgba(212,255,58,.13),transparent 65%);
+  }
+  .route:hover{border-color:var(--line-strong)}
+  .route:hover::before{opacity:1}
+  .route-num{grid-row:1/3;padding-top:3px;font-size:12px;color:var(--acid)}
+  .route-title{font-weight:600;font-size:16px;letter-spacing:-.01em}
+  .route-desc{grid-column:2;color:var(--muted);font-size:13.5px;line-height:1.5}
+  .route-arrow{
+    grid-column:3;grid-row:1/3;align-self:center;
+    width:38px;height:38px;border-radius:50%;border:1px solid var(--line-strong);
+    display:grid;place-items:center;
+  }
+  .route-arrow svg{width:15px;height:15px}
+
+  /* Marquee */
+  .marquee{position:relative;z-index:1;overflow:hidden;border-block:1px solid var(--line);padding:16px 0;user-select:none}
+  .marquee-track{display:flex;width:max-content;will-change:transform}
+  .marquee-group{display:flex;flex:none}
+  .marquee-group span{
+    display:inline-flex;align-items:center;gap:28px;padding-right:28px;white-space:nowrap;
+    font:500 clamp(12px,1.2vw,14px) Unbounded,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
+  }
+  .marquee-group span::after{content:"\2726";color:var(--acid);letter-spacing:0}
+
+  /* Footer */
+  .foot{
+    position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;
+    padding:18px var(--pad) max(18px,env(safe-area-inset-bottom));font-size:12px;color:var(--muted);
+  }
+  kbd{
+    display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin:0 2px;
+    border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;
+    font:500 11px "JetBrains Mono",monospace;color:var(--fg);background:rgba(255,255,255,.03);
+  }
+
+  /* Toast */
+  .toast{
+    position:fixed;left:0;right:0;bottom:28px;margin:0 auto;width:max-content;max-width:calc(100% - 32px);z-index:50;
+    display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:999px;
+    background:#151517;border:1px solid var(--line-strong);box-shadow:0 20px 50px -10px rgba(0,0,0,.6);
+    font-size:14px;opacity:0;transform:translateY(24px);pointer-events:none;
+  }
+  .toast i{width:8px;height:8px;border-radius:50%;background:var(--acid);flex:none}
+  .toast.show{opacity:1;transform:none}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:900px){
+    .routes{grid-template-columns:1fr}
+    .meta{display:none}
+  }
+  @media (max-width:560px){
+    .top{padding-top:16px;padding-bottom:12px}
+    .brand-name{display:none}
+    .eyebrow{gap:8px;font-size:11px}
+    .eyebrow .sep{width:14px}
+    .hint{position:static;justify-content:center;width:100%;margin-top:6px}
+    .canvas-wrap{margin-bottom:28px}
+    .actions{width:100%}
+    .actions .magnetic{flex:1 1 100%}
+    .btn{width:100%;justify-content:center}
+    .btn-primary{justify-content:space-between}
+    .pathbar-host{display:none}
+    .foot{justify-content:center;text-align:center}
+    .foot .keys{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .grain,.pulse::after{animation:none}
+    .btn-primary::before,.btn-icon svg{transition:none}
+  }
+</style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="glow g1"></div>
+    <div class="glow g2"></div>
+    <div class="grid"></div>
+    <div class="grain"></div>
+  </div>
+  <div class="cursor" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="brand" href="/" data-home aria-label="Go to the homepage">
+      <span class="brand-mark"><i></i></span>
+      <span class="brand-name" id="brandName">Home</span>
+    </a>
+    <div class="status" role="status"><span class="pulse" aria-hidden="true"></span><span>Signal lost</span></div>
+    <div class="meta mono" aria-hidden="true"><span>LOCAL <b id="clock">--:--:--</b></span><span>X <b id="cx">0000</b> Y <b id="cy">0000</b></span></div>
+  </header>
+
+  <main class="stage">
+    <section class="hero">
+      <p class="eyebrow mono"><span>Error</span><span class="sep"></span><span class="hl">404</span><span class="sep"></span><span>Not found</span></p>
+
+      <div class="canvas-wrap">
+        <h1 class="sr-only">404 — Page not found</h1>
+        <div class="fallback-404" aria-hidden="true">404</div>
+        <canvas id="field" aria-hidden="true"></canvas>
+        <p class="hint mono" id="hint" aria-hidden="true">Move your cursor · click to scatter</p>
+      </div>
+
+      <h2 class="headline" id="headline">This page drifted <em>off the map.</em></h2>
+      <p class="sub">The link may be broken, or the page may have moved. Fix the address below, or pick one of the routes back.</p>
+
+      <form class="pathbar" id="pathbar" autocomplete="off">
+        <span class="pathbar-host mono" id="host">localhost</span>
+        <label for="pathInput" class="sr-only">Try a different address</label>
+        <input id="pathInput" type="text" spellcheck="false" autocapitalize="off" placeholder="/">
+        <button type="submit" class="pathbar-go" aria-label="Go to this address">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+
+      <div class="actions">
+        <div class="magnetic">
+          <a class="btn btn-primary" href="/" data-home>
+            <span>Take me home</span>
+            <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+          </a>
+        </div>
+        <div class="magnetic">
+          <button class="btn btn-ghost" type="button" id="backBtn">← Go back</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="routes" aria-label="Other ways forward">
+      <a class="route" href="/" data-home>
+        <span class="route-num mono">01</span>
+        <span class="route-title">Homepage</span>
+        <span class="route-desc">Start fresh from the front door.</span>
+        <span class="route-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a>
+      <a class="route" href="#" id="searchRoute" target="_blank" rel="noopener">
+        <span class="route-num mono">02</span>
+        <span class="route-title">Search this site</span>
+        <span class="route-desc">We'll look for pages that match this address.</span>
+        <span class="route-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a>
+      <button class="route" type="button" id="reportRoute">
+        <span class="route-num mono">03</span>
+        <span class="route-title">Copy an error report</span>
+        <span class="route-desc">Address, time and reference, ready to send to the site owner.</span>
+        <span class="route-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </button>
+    </section>
+  </main>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <div class="marquee-group"><span>Page not found</span><span>Lost in the void</span><span>Error 404</span><span>Nothing to see here</span><span>Try another route</span></div>
+      <div class="marquee-group"><span>Page not found</span><span>Lost in the void</span><span>Error 404</span><span>Nothing to see here</span><span>Try another route</span></div>
+    </div>
+  </div>
+
+  <footer class="foot mono">
+    <span class="keys">Shortcuts: <kbd>H</kbd> home <kbd>B</kbd> back <kbd>/</kbd> edit address</span>
+    <span>ERR_404 · REF <span id="ref">----</span></span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="toastText"></span></div>
+
+  <!-- If the CDNs are slow or blocked, still show the page -->
+  <script>setTimeout(function(){document.documentElement.classList.remove('preload')},2600);</script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+
+  <script type="module">
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+    const root = document.documentElement;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const G = window.gsap;
+    if (G && window.SplitText) G.registerPlugin(window.SplitText);
+
+    let M = null;
+    try { M = await import('https://cdn.jsdelivr.net/npm/motion@12/+esm'); }
+    catch (err) { console.warn('Motion could not load; continuing without it.', err); }
+
+    /* =========================================================
+       Config: set `home` if your site lives somewhere special.
+       ========================================================= */
+    const CONFIG = { home: null };
+
+    const segs = location.pathname.split('/').filter(Boolean);
+    const HOME = CONFIG.home
+      ?? (location.hostname.endsWith('.github.io') && segs.length > 1 ? `/${segs[0]}/` : '/');
+    $$('[data-home]').forEach(a => a.setAttribute('href', HOME));
+
+    const host = location.host || 'localhost';
+    $('#host').textContent = host;
+    $('#brandName').textContent = host.replace(/^www\./, '');
+
+    let shownPath = location.pathname + location.search;
+    try { shownPath = decodeURIComponent(shownPath); } catch {}
+    const input = $('#pathInput');
+    input.value = shownPath;
+
+    const REF = (Math.random().toString(16).slice(2, 6) + '-' + Date.now().toString(36).slice(-4)).toUpperCase();
+    $('#ref').textContent = REF;
+
+    /* ---------- Navigation helpers ---------- */
+    const goHome = () => { location.href = HOME; };
+    const goBack = () => {
+      if (history.length > 1) history.back(); else goHome();
+    };
+    $('#backBtn').addEventListener('click', goBack);
+
+    $('#pathbar').addEventListener('submit', e => {
+      e.preventDefault();
+      const v = input.value.trim();
+      location.href = '/' + v.replace(/^\/+/, '');   // always stays on this site
+    });
+
+    const terms = segs.join(' ').replace(/\.(html?|php|aspx?)$/i, '').split(/[\s\-_./+]+/).filter(Boolean).join(' ');
+    $('#searchRoute').href = 'https://www.google.com/search?q=' + encodeURIComponent(`site:${location.hostname} ${terms}`.trim());
+
+    $('#reportRoute').addEventListener('click', async () => {
+      const report = [
+        '404 report',
+        `URL:      ${location.href}`,
+        `Referrer: ${document.referrer || 'direct visit'}`,
+        `Time:     ${new Date().toISOString()}`,
+        `Browser:  ${navigator.userAgent}`,
+        `Ref:      ${REF}`,
+      ].join('\n');
+      let ok = false;
+      try { await navigator.clipboard.writeText(report); ok = true; }
+      catch {
+        const ta = Object.assign(document.createElement('textarea'), { value: report });
+        ta.style.cssText = 'position:fixed;opacity:0';
+        document.body.append(ta); ta.select();
+        try { ok = document.execCommand('copy'); } catch {}
+        ta.remove();
+      }
+      toast(ok ? 'Report copied. Paste it to the site owner.' : 'Could not copy. Ref ' + REF);
+    });
+
+    addEventListener('keydown', e => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target.closest('input, textarea, [contenteditable="true"]')) {
+        if (e.key === 'Escape') e.target.blur();
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === 'h') goHome();
+      else if (k === 'b') goBack();
+      else if (e.key === '/') { e.preventDefault(); input.focus(); input.select(); }
+    });
+
+    /* ---------- Clock + pointer readout ---------- */
+    const clock = $('#clock');
+    const tickClock = () => { clock.textContent = new Date().toLocaleTimeString([], { hour12: false }); };
+    tickClock(); setInterval(tickClock, 1000);
+    const cx = $('#cx'), cy = $('#cy');
+    let readoutQueued = false, lastX = 0, lastY = 0;
+    addEventListener('pointermove', e => {
+      lastX = e.clientX; lastY = e.clientY;
+      if (readoutQueued) return;
+      readoutQueued = true;
+      requestAnimationFrame(() => {
+        cx.textContent = String(Math.round(lastX)).padStart(4, '0');
+        cy.textContent = String(Math.round(lastY)).padStart(4, '0');
+        readoutQueued = false;
+      });
+    }, { passive: true });
+
+    /* ---------- Toast (Motion spring, CSS fallback) ---------- */
+    const toastEl = $('#toast');
+    let toastTimer;
+    function toast(msg) {
+      $('#toastText').textContent = msg;
+      clearTimeout(toastTimer);
+      if (M) M.animate(toastEl, { opacity: 1, y: 0, scale: 1 }, { type: 'spring', bounce: 0.35, visualDuration: 0.4 });
+      else toastEl.classList.add('show');
+      toastTimer = setTimeout(() => {
+        if (M) M.animate(toastEl, { opacity: 0, y: 24, scale: 0.96 }, { duration: 0.25, ease: 'easeIn' });
+        else toastEl.classList.remove('show');
+      }, 2600);
+    }
+
+    /* =========================================================
+       Particle field: "404" built from thousands of points.
+       Cursor repels, click/tap sends a shockwave, GSAP drives it.
+       ========================================================= */
+    const Field = (() => {
+      const canvas = $('#field');
+      const wrap = canvas.parentElement;
+      const ctx = canvas.getContext('2d');
+      if (!ctx || !G) return null;
+
+      const BUCKETS = 36;
+      const stops = [[212, 255, 58], [98, 230, 255], [185, 167, 255]];
+      const palette = Array.from({ length: BUCKETS }, (_, i) => {
+        const t = i / (BUCKETS - 1);
+        const [a, b, lt] = t < 0.5 ? [stops[0], stops[1], t * 2] : [stops[1], stops[2], (t - 0.5) * 2];
+        return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * lt)).join(',')})`;
+      });
+
+      const S = { k: 0.06, friction: 0.82, radius: 90, force: 4.2, breathe: reduce ? 0 : 0.7 };
+      const ptr = { x: -1e4, y: -1e4 };
+      const ring = { x: 0, y: 0, r: 0, a: 0 };
+      const glitch = { y0: 0, y1: 0, off: 0 };
+      let W = 0, H = 0, P = [], visible = true;
+
+      function build(scatter) {
+        const r = wrap.getBoundingClientRect();
+        W = Math.max(1, Math.floor(r.width));
+        H = Math.max(1, Math.floor(r.height));
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const off = document.createElement('canvas');
+        off.width = W; off.height = H;
+        const o = off.getContext('2d', { willReadFrequently: true });
+        const font = s => `800 ${s}px Unbounded, "Arial Black", sans-serif`;
+        o.textAlign = 'center'; o.textBaseline = 'alphabetic';
+        o.font = font(100);
+        let m = o.measureText('404');
+        const gh = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent || 72;
+        const gw = (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) || m.width;
+        const fs = 100 * Math.min((H * 0.9) / gh, (W * 0.94) / gw);
+        o.font = font(fs);
+        m = o.measureText('404');
+        o.fillStyle = '#fff';
+        o.fillText('404', W / 2, H / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+
+        const data = o.getImageData(0, 0, W, H).data;
+        const gap = W < 480 ? 3 : W < 900 ? 4 : 5;
+        const next = [];
+        for (let y = 0; y < H; y += gap) {
+          for (let x = 0; x < W; x += gap) {
+            if (data[(y * W + x) * 4 + 3] < 140) continue;
+            const t = Math.min(0.999, (x / W) * 0.85 + (y / H) * 0.15);
+            next.push({
+              hx: x, hy: y,
+              x: scatter ? Math.random() * W : x,
+              y: scatter ? (Math.random() * 3 - 1) * H : y,
+              vx: 0, vy: 0,
+              b: Math.floor(t * BUCKETS),
+              ph: Math.random() * Math.PI * 2,
+              s: gap * (0.45 + Math.random() * 0.35),
+            });
+          }
+        }
+        next.sort((a, b) => a.b - b.b); // batch by colour = fewer fillStyle switches
+        P = next;
+      }
+
+      function tick(time, dtMs) {
+        if (!visible || !P.length) return;
+        const f = Math.min(dtMs / 16.667, 3);
+        const R = S.radius, R2 = R * R, k = S.k * f, fr = Math.pow(S.friction, f), br = S.breathe;
+        const gOn = glitch.off !== 0;
+        ctx.clearRect(0, 0, W, H);
+        let cur = -1;
+        for (let i = 0; i < P.length; i++) {
+          const p = P[i];
+          const dx = p.x - ptr.x, dy = p.y - ptr.y, d2 = dx * dx + dy * dy;
+          if (d2 < R2) {
+            const d = Math.sqrt(d2) || 1, push = (1 - d / R) * S.force * f;
+            p.vx += (dx / d) * push; p.vy += (dy / d) * push;
+          }
+          const tx = p.hx + Math.sin(time * 1.6 + p.ph) * br;
+          const ty = p.hy + Math.cos(time * 1.3 + p.ph) * br;
+          p.vx = (p.vx + (tx - p.x) * k) * fr;
+          p.vy = (p.vy + (ty - p.y) * k) * fr;
+          p.x += p.vx * f; p.y += p.vy * f;
+          if (p.b !== cur) { cur = p.b; ctx.fillStyle = palette[cur]; }
+          const gx = gOn && p.hy > glitch.y0 && p.hy < glitch.y1 ? glitch.off : 0;
+          ctx.fillRect(p.x + gx, p.y, p.s, p.s);
+        }
+        if (ring.a > 0.01) {
+          ctx.strokeStyle = `rgba(212,255,58,${ring.a})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+
+      function burst(x, y) {
+        const reach = Math.max(W, H) * 0.7;
+        for (const p of P) {
+          const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1;
+          const f = Math.max(0, 1 - d / reach) * (reduce ? 8 : 26);
+          p.vx += (dx / d) * f + (Math.random() - 0.5) * 3;
+          p.vy += (dy / d) * f + (Math.random() - 0.5) * 3;
+        }
+        Object.assign(ring, { x, y, r: 0, a: 0.9 });
+        G.to(ring, { r: reach, a: 0, duration: 1.2, ease: 'expo.out', overwrite: true });
+      }
+
+      function scheduleGlitch() {
+        G.delayedCall(G.utils.random(2.5, 5.5), () => {
+          const band = G.utils.random(H * 0.06, H * 0.2);
+          glitch.y0 = G.utils.random(0, H - band);
+          glitch.y1 = glitch.y0 + band;
+          G.timeline({ onComplete: scheduleGlitch })
+            .set(glitch, { off: G.utils.random([-1, 1]) * G.utils.random(10, 28) })
+            .set(glitch, { off: G.utils.random(-14, 14) }, 0.06)
+            .set(glitch, { off: 0 }, 0.13);
+        });
+      }
+
+      const setPtr = e => {
+        const r = canvas.getBoundingClientRect();
+        ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top;
+      };
+      const clearPtr = () => { ptr.x = ptr.y = -1e4; };
+      addEventListener('pointermove', setPtr, { passive: true });
+      canvas.addEventListener('pointerdown', e => { setPtr(e); burst(ptr.x, ptr.y); });
+      addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') clearPtr(); });
+      addEventListener('pointercancel', clearPtr);
+      document.addEventListener('mouseleave', clearPtr);
+
+      new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(canvas);
+
+      let lastSize = '', rt;
+      new ResizeObserver(() => {
+        const r = wrap.getBoundingClientRect();
+        const size = Math.floor(r.width) + 'x' + Math.floor(r.height);
+        if (!lastSize || size === lastSize) { lastSize = size; return; }
+        lastSize = size;
+        clearTimeout(rt); rt = setTimeout(() => build(false), 160);
+      }).observe(wrap);
+
+      return {
+        start() {
+          build(!reduce);
+          root.classList.add('has-field');
+          G.ticker.add(tick);
+          if (!reduce) {
+            // Assemble: start loose and floaty, tighten into place.
+            Object.assign(S, { k: 0.006, friction: 0.9 });
+            G.to(S, { k: 0.06, friction: 0.82, duration: 2.4, ease: 'power2.inOut', delay: 0.2 });
+            scheduleGlitch();
+          }
+        },
+      };
+    })();
+
+    /* ---------- Hint copy ---------- */
+    $('#hint').textContent = fine ? 'Move your cursor · click to scatter' : 'Tap the numbers to scatter them';
+
+    /* ---------- Wait for the display font so the particles sample it ---------- */
+    try {
+      await Promise.race([
+        Promise.all([
+          document.fonts.load('800 100px Unbounded'),
+          document.fonts.load('500 40px Unbounded'),
+          document.fonts.load('italic 400 40px "Instrument Serif"'),
+        ]).then(() => document.fonts.ready),
+        new Promise(r => setTimeout(r, 1800)),
+      ]);
+    } catch {}
+
+    Field?.start();
+
+    /* =========================================================
+       GSAP: intro timeline, marquee, magnetic buttons, cursor
+       ========================================================= */
+    if (G && !reduce) {
+      const tl = G.timeline({ defaults: { ease: 'expo.out', duration: 1.1 } });
+      const split = window.SplitText ? SplitText.create('#headline', { type: 'words,chars', mask: 'words' }) : null;
+
+      tl.from('.top > *', { y: -24, autoAlpha: 0, stagger: 0.08 }, 0)
+        .from('.eyebrow > *', { y: 14, autoAlpha: 0, stagger: 0.05, duration: 0.8 }, 0.1)
+        .from(split ? split.chars : '#headline', split ? { yPercent: 115, stagger: 0.016, duration: 1.2 } : { y: 30, autoAlpha: 0 }, 0.45)
+        .from('.sub', { y: 18, autoAlpha: 0 }, 0.8)
+        .from('.pathbar', { clipPath: 'inset(0% 50% 0% 50% round 999px)', autoAlpha: 0, duration: 1.3 }, 0.95)
+        .add(typePath, 1.25)
+        .from('.actions', { y: 24, autoAlpha: 0 }, 1.1)
+        .from('.hint', { autoAlpha: 0, duration: 1 }, 1.8)
+        .from('.marquee', { autoAlpha: 0, duration: 1.2 }, 1.3)
+        .from('.foot', { y: 10, autoAlpha: 0 }, 1.5);
+
+      root.classList.remove('preload');
+
+      G.to('.marquee-track', { xPercent: -50, duration: 32, ease: 'none', repeat: -1 });
+
+      if (fine) {
+        // Magnetic buttons
+        $$('.magnetic').forEach(m => {
+          const xTo = G.quickTo(m, 'x', { duration: 0.7, ease: 'elastic.out(1, 0.45)' });
+          const yTo = G.quickTo(m, 'y', { duration: 0.7, ease: 'elastic.out(1, 0.45)' });
+          m.addEventListener('pointermove', e => {
+            const r = m.getBoundingClientRect();
+            xTo((e.clientX - (r.left + r.width / 2)) * 0.3);
+            yTo((e.clientY - (r.top + r.height / 2)) * 0.45);
+          });
+          m.addEventListener('pointerleave', () => { xTo(0); yTo(0); });
+        });
+
+        // Trailing cursor ring
+        const c = $('.cursor');
+        const cxTo = G.quickTo(c, 'x', { duration: 0.4, ease: 'power3' });
+        const cyTo = G.quickTo(c, 'y', { duration: 0.4, ease: 'power3' });
+        let shown = false;
+        addEventListener('pointermove', e => {
+          if (e.pointerType !== 'mouse') return;
+          cxTo(e.clientX); cyTo(e.clientY);
+          if (!shown) { shown = true; G.set(c, { x: e.clientX, y: e.clientY }); G.to(c, { opacity: 1, duration: 0.4 }); }
+        }, { passive: true });
+        document.addEventListener('mouseleave', () => { shown = false; G.to(c, { opacity: 0, duration: 0.3 }); });
+        const interactive = 'a, button, input, canvas';
+        document.addEventListener('pointerover', e => {
+          if (e.target.closest(interactive)) G.to(c, { scale: e.target.closest('canvas') ? 2.4 : 1.7, borderColor: 'rgba(212,255,58,.9)', duration: 0.35, overwrite: 'auto' });
+        });
+        document.addEventListener('pointerout', e => {
+          if (e.target.closest(interactive) && !e.relatedTarget?.closest?.(interactive)) G.to(c, { scale: 1, borderColor: 'rgba(243,241,234,.55)', duration: 0.35, overwrite: 'auto' });
+        });
+      }
+    } else {
+      root.classList.remove('preload');
+    }
+
+    function typePath() {
+      const full = shownPath;
+      const o = { n: 0 };
+      input.value = '';
+      const tw = G.to(o, {
+        n: full.length, ease: 'none',
+        duration: Math.min(1.4, 0.035 * full.length + 0.2),
+        onUpdate: () => { input.value = full.slice(0, Math.round(o.n)); },
+      });
+      input.addEventListener('focus', () => { if (tw.isActive()) { tw.kill(); input.value = full; } }, { once: true });
+    }
+
+    /* =========================================================
+       Motion: in-view reveal, hover + press springs
+       ========================================================= */
+    // Spotlight follows the pointer inside each route card
+    $$('.route').forEach(card => {
+      card.addEventListener('pointermove', e => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
+    });
+
+    if (M) {
+      const { animate, hover, press, inView, stagger } = M;
+      const spring = { type: 'spring', bounce: 0.3, visualDuration: 0.35 };
+
+      if (!reduce) {
+        const cards = $$('.route');
+        cards.forEach(c => { c.style.opacity = '0'; });
+        inView('.routes', () => {
+          animate(cards, { opacity: [0, 1], y: [36, 0] }, { duration: 0.9, delay: stagger(0.09, { startDelay: 0.15 }), ease: [0.16, 1, 0.3, 1] });
+        }, { amount: 0.25 });
+      }
+
+      hover('.route', card => {
+        const arrow = card.querySelector('.route-arrow');
+        animate(arrow, { x: 4, rotate: -45 }, spring);
+        animate(arrow, { backgroundColor: '#d4ff3a', color: '#0a0a0a', borderColor: 'rgba(212,255,58,1)' }, { duration: 0.2 });
+        return () => {
+          animate(arrow, { x: 0, rotate: 0 }, spring);
+          animate(arrow, { backgroundColor: 'rgba(0,0,0,0)', color: '#f3f1ea', borderColor: 'rgba(243,241,234,0.22)' }, { duration: 0.25 });
+        };
+      });
+
+      press('.btn, .route, .pathbar-go', el => {
+        animate(el, { scale: 0.96 }, { type: 'spring', bounce: 0, visualDuration: 0.12 });
+        return () => animate(el, { scale: 1 }, { type: 'spring', bounce: 0.5, visualDuration: 0.35 });
+      });
+
+      hover('.status', el => {
+        animate(el, { scale: 1.05 }, spring);
+        return () => animate(el, { scale: 1 }, spring);
+      });
+    }
+  </script>
+</body>
+</html>
